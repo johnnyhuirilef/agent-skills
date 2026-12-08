@@ -15,3 +15,6 @@ ddd-skill/*.json
 
 # skill-example-typecheck: extracted blocks
 skill-example-typecheck/runs/
+
+# code-quality-gate: generated responses, mapping and grading
+code-quality-gate/responses/

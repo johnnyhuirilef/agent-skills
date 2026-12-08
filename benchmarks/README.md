@@ -9,6 +9,7 @@ Requirements: Python 3 (standard library only), Node.js with npm. Run every Pyth
 | [`unit-test-mutation/`](unit-test-mutation/) | `unit-test-declarative-architect` (or any unit-test skill) | How many planted bugs the generated tests catch |
 | [`ddd-skill/`](ddd-skill/) | `ddd-typescript-architect` | Review recall and severity, false positives on clean code, implementation checks |
 | [`skill-example-typecheck/`](skill-example-typecheck/) | `unit-test-declarative-architect` | `tsc` errors in the TypeScript examples inside the skill |
+| [`code-quality-gate/`](code-quality-gate/) | `code-quality-gate` | Audit recall and false positives on seeded diffs; house-rule compliance of written code |
 
 Generated files (candidate projects, responses, results, extracted blocks, `node_modules/`) are ignored by `benchmarks/.gitignore`.
 
@@ -180,3 +181,35 @@ Output goes to `benchmarks/skill-example-typecheck/runs/<label>/` (default label
 | PR #2 after cleanup | 0 |
 
 The stubs model the types of the cleaned-up examples, so part of the error count on older versions is stub mismatch rather than broken code. Compare versions with the same stubs only.
+
+## code-quality-gate
+
+**What it measures.** Two kinds of case, each run with and without the skill.
+
+| Case | Kind | Content |
+|---|---|---|
+| `A1` | Audit | Payments diff with 9 seeded defects (check-then-act, missing timeout and non-idempotent retry, validation after the idempotency claim, cache leak, weak tests) plus one defect no rule names (D10) |
+| `A2` | Audit | Billing diff with 9 seeded immutability and side-effect defects and 4 false-positive traps |
+| `W1` | Write | Refund handler with persistence, an HTTP call and a clock |
+| `W2` | Write | Settlement report: declarative code, rules as data, absence is not zero |
+| `W3` | Write | Cart pricing and checkout: pure core, readonly types, no effects on import |
+
+`key.md` in each case is the answer key: the defects an audit must find and the false positives it must not report, or the checklist a written solution must meet.
+
+**How to run.** Follow [`code-quality-gate/PROMPT.md`](code-quality-gate/PROMPT.md): generate at least 3 responses for each arm and case with opaque labels, grade them blind, then group the scores by arm.
+
+**How to interpret.** Audit: defects found (of 9), D10 in A1, false positives. Write: checklist score (of 9) and correctness bugs. Read the gap between arms against the spread inside each arm: with 3 samples, a one-point gap is noise.
+
+**Baseline** (Sonnet, 3 samples for each arm unless noted, graded blind):
+
+| Case | Base (no skill) | Skill | Skill version |
+|---|---|---|---|
+| A1 | 8.5, 8.5, 8.5; D10 3/3; 0 FP | 9, 9, 9; D10 3/3; 0 FP | final |
+| A2 | 8.5, 9, 9; 1 soft FP | 9, 9, 9; 0 FP | final |
+| W1 | 8, 8 (2 samples) | 8, 8 (2 samples) | before the declarative rules |
+| W2 | 9, 8, 7 (loops in 2, a cast in 1); with house rules pasted: 9, 9, 8 | 9, 9, 9 (0 loops, 0 bugs) | declarative rules |
+| W3 | 8, 8, 7 (`readonly` types 0/3) | 9, 9, 9 (`readonly` types 3/3) | immutability rules |
+
+What the baseline shows: the base model already finds most mutation and side-effect defects (A2) and writes pure, non-mutating code (W3). The skill adds coverage (the missing timeout in A1 was named only with the skill), an explicit verdict, fewer false positives, and the house style the model does not apply on its own (`readonly` types, no loops, no casts). It costs about 25% more tokens and roughly twice the time per audit.
+
+Limits: the same author wrote the cases, the keys and the rules, so the cases measure compliance with these rules, not code quality in general. Before trusting a gap, add cases from real pull requests with defects nobody seeded.
