@@ -8,6 +8,7 @@ One line per rule, every rule present, in order. Seeing `PASS` with evidence is 
 ## Quality gate: <branch or PR> against <base>
 
 Repo: own | foreign | plain JS. Files: <n> changed.
+Verdict: BLOCKED (a strict rule has a FINDING) | READY WITH FINDINGS | READY.
 
 | Rule | Verdict | Evidence |
 |---|---|---|

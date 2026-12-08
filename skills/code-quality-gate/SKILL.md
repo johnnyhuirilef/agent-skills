@@ -17,6 +17,7 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 
 - The rules are an internal artifact. Never paste rule IDs or this list into PR comments, tickets, or commits; write each finding in plain terms.
 - Audit one rule at a time across every changed file, never file by file.
+- Immutability (R5, R52) and side effects (R6, R53, R54) are strict. Never mutate a value the function did not create; keep calculations pure and push I/O, logging, configuration, the clock, and randomness to the edge. While writing, fix a violation before returning. In an audit, a FINDING on a strict rule makes the verdict `BLOCKED`.
 - Report every rule: `PASS`, `FINDING`, or `N/A`, each with evidence (`file:line`, command, or output). Declare an `N/A` with its reason; never omit a rule. When the evidence needs a search or a run you cannot do, write `UNVERIFIED` with the exact command that settles it; an audit with `UNVERIFIED` lines is not a pass.
 - Rule text beats its example. Repo instructions (`AGENTS.md`, `CLAUDE.md`) beat the rules, except a repo instruction the diff itself changes: judge that change on its merits.
 - Before reporting a FINDING, check `references/false-positives.md`. Prove "not protected" by mutating the line and running the check (R31), not by reading.
@@ -33,7 +34,7 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 | Repo | Authority |
 |---|---|
 | Own (user or repo instructions adopt this gate) | Every rule applies |
-| Foreign (default) | Neighbour-code conventions win. R12 is N/A. R4, R6, R9, R10 apply only if neighbour code already follows them. A pattern the neighbour code uses is not a FINDING |
+| Foreign (default) | Neighbour-code conventions win. R12 is N/A. R4, R6, R9, R10, R52 apply only if neighbour code already follows them. A pattern the neighbour code uses is not a FINDING. R5, R53, R54 still apply to the code you add |
 | Plain JavaScript | R4, R10, R24, R36 are N/A |
 
 | The change touches | Also load |

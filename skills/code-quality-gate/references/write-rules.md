@@ -2,7 +2,7 @@
 
 Apply these while writing, in the same pass. The audit checks them again.
 
-Each rule has four lines; R45 onward add a **Check** line for the audit. **Guards against** names the failure it prevents. **Bad** and **Good** are generic examples. **Does not mean** marks the most common misreading. When a rule and its example seem to conflict, the rule text wins.
+Each rule has four lines; rules with a **Check** line say how the audit finds them. **Guards against** names the failure it prevents. **Bad** and **Good** are generic examples. **Does not mean** marks the most common misreading. When a rule and its example seem to conflict, the rule text wins. Rules marked **(strict)** block the change when violated.
 
 ## R1. Declarative names: the name says what the thing is
 - **Guards against:** having to read the implementation to understand a name.
@@ -31,14 +31,14 @@ The audit expands this rule into N1-N8 (`naming.md`).
 - **Also:** a caught error is `unknown`. Narrow it with `instanceof` or a type guard (`if (error instanceof ProviderError)`), never `error as ProviderError`.
 - **Does not mean:** breaking a foreign repo's style. If neighbour code uses the same cast, follow it. `as const` is not a cast.
 
-## R5. Immutable data
+## R5. Immutable data (strict)
 - **Guards against:** a shared mutation breaking another consumer.
 - **Bad:** `function merge(base, extra) { base.push(...extra); return base }`; `items.sort(byTotal)` on an array the function received.
 - **Good:** `function merge(base, extra) { return [...base, ...extra] }`; `items.toSorted(byTotal)`, `toReversed()`, `with(i, v)`, `{ ...order, status }` (ES2023; on older targets copy first: `[...items].sort(byTotal)`).
 - **Does not mean:** banning mutation of a local value created in the same function that never leaves it.
 - **Check:** grep the diff for `.sort(`, `.reverse(`, `.splice(`, `.push(`, `.pop(`, `.shift(`, `.unshift(`, `.fill(`, `delete `, `Object.assign(` with a non-literal target, and assignments to a parameter's property (`param.x =`). Each must act on a value created in the same function and never shared.
 
-## R6. No effects in the domain: ports such as `Clock` and `IdGenerator`
+## R6. No effects in the domain: ports such as `Clock` and `IdGenerator` (strict)
 - **Guards against:** domain logic that cannot be tested without a real clock or real randomness.
 - **Bad:** `new Date()` or `randomUUID()` inside a business rule.
 - **Good:** receive a `Clock` or an `IdGenerator` and substitute them in the test.
@@ -142,21 +142,21 @@ The audit expands this rule into N1-N8 (`naming.md`).
 - **Does not mean:** never defaulting. An optional field whose specification says "absent means zero" may default to zero, with that line of the spec in mind.
 - **Check:** grep the diff for `?? 0`, `|| 0`, `?? []`, `?? ''`, and `|| []`; each needs the spec line that defines the default.
 
-## R52. Readonly in the types
+## R52. Readonly in the types (strict)
 - **Guards against:** mutation the compiler could have refused. R5 relies on discipline; `readonly` makes the type enforce it.
 - **Bad:** `function priceCart(items: CartItem[]): PricedLine[]`.
 - **Good:** `function priceCart(items: readonly CartItem[]): readonly PricedLine[]`; `type Cart = Readonly<{ id: string; items: readonly CartItem[] }>`; `ReadonlyMap`, `ReadonlySet`, `as const` for constant tables.
 - **Does not mean:** freezing objects at runtime, or `Readonly<>` on a builder that is meant to be mutated locally.
 - **Check:** for each new or changed signature and exported type, look for array, map, set, or object parameters and results without `readonly`.
 
-## R53. Pure core, effects at the edge
+## R53. Pure core, effects at the edge (strict)
 - **Guards against:** calculation code that logs, persists, reads the environment or the clock, so it cannot be tested or reused without its infrastructure.
 - **Bad:** `function priceCart(cart) { const tax = Number(process.env.TAX_RATE); logger.info('pricing'); ... }`.
 - **Good:** `priceCart(cart, promotions, taxRate)` only computes and returns a value. The use case or handler reads configuration, calls the clock, saves, publishes, and logs around it: `const priced = priceCart(cart, promotions, config.taxRate); await orders.save(...)`.
 - **Does not mean:** no effects anywhere. Handlers, use cases, and adapters are where effects belong; keep them thin and sequential.
 - **Check:** for each function that computes a value, list its calls to loggers, repositories, HTTP or SDK clients, event buses, `process.env`, the clock, and randomness. Any hit means the calculation and the effect are split.
 
-## R54. No effects on import
+## R54. No effects on import (strict)
 - **Guards against:** tests that open connections or read the environment just by importing a module, and behaviour that depends on import order.
 - **Bad:** a module whose top level does `const client = await connect(url)`, `setInterval(flush, 1000)`, `process.on('exit', ...)`, or `const TAX_RATE = Number(process.env.TAX_RATE)` inside calculation code.
 - **Good:** the top level only declares constants, types, functions, and classes. Connecting, timers, listeners, and reading configuration happen in a function the composition root calls once.
