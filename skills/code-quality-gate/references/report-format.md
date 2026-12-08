@@ -30,6 +30,7 @@ Repo: own | foreign | plain JS. Files: <n> changed.
 Rules:
 - Evidence is a `file:line`, a command and its result, or a search with its hit count. "Looks fine" is not evidence.
 - `N/A` always carries its reason (phase, repo authority, language, or nothing in the diff the rule applies to).
+- `UNVERIFIED` is for a rule that applies but whose evidence you could not collect (no repo access, no base, no runner). Write the exact search or command that settles it. Never turn it into `PASS` or `N/A`.
 - Findings are ordered by impact. Each one names the smallest fix.
 - When writing a public comment from this report, drop the rule IDs and explain each finding in plain terms.
 

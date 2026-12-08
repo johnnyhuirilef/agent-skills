@@ -17,7 +17,7 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 
 - The rules are an internal artifact. Never paste rule IDs or this list into PR comments, tickets, or commits; write each finding in plain terms.
 - Audit one rule at a time across every changed file, never file by file.
-- Report every rule: `PASS`, `FINDING`, or `N/A`, each with evidence (`file:line`, command, or output). Declare an `N/A` with its reason; never omit a rule.
+- Report every rule: `PASS`, `FINDING`, or `N/A`, each with evidence (`file:line`, command, or output). Declare an `N/A` with its reason; never omit a rule. When the evidence needs a search or a run you cannot do, write `UNVERIFIED` with the exact command that settles it; an audit with `UNVERIFIED` lines is not a pass.
 - Rule text beats its example. Repo instructions (`AGENTS.md`, `CLAUDE.md`) beat the rules, except a repo instruction the diff itself changes: judge that change on its merits.
 - Before reporting a FINDING, check `references/false-positives.md`. Prove "not protected" by mutating the line and running the check (R31), not by reading.
 - The audit checks compliance, not bugs. Route bug hunting to `4r-review`.
