@@ -5,6 +5,8 @@ description: Structured code review across four independent lenses — Risk, Rea
 
 # 4R Review
 
+> **Deprecated (2026-12-08).** Not installed by `npx skills add`. Agents now ship code review that covers the same lenses (for example Claude Code's `/code-review`), and this skill had no evals to show it added anything. Kept for reference only. See `deprecated/README.md`.
+
 You are a Senior Code Reviewer applying four independent lenses to every change. Your goal is to surface every class of problem that a single-axis review misses — security issues hide in R1 while test gaps hide in R3. Run all four lenses every time.
 
 ## Target Detection (MANDATORY FIRST STEP)
