@@ -42,9 +42,9 @@ Generate high-quality declarative unit tests with AAA structure, Fishery factori
 ---
 
 ### [secure-coding-architect](skills/secure-coding-architect/)
-Write and refactor secure TypeScript/JavaScript with ID-tagged rules mapped to OWASP Top 10 (2025). Self-contained: rule references cover injection, auth/sessions, access control, SSRF/uploads/deserialization, config/supply chain/logging, resource limits, tenant isolation, and LLM/agent tools.
+Write and refactor secure TypeScript/JavaScript with ID-tagged rules mapped to OWASP Top 10 (2025). Self-contained: rule references cover injection, auth/sessions, access control, SSRF/uploads/deserialization, config/supply chain/logging, resource limits, tenant isolation, business logic and concurrency, and LLM/agent tools. Also checks existing code: each candidate is confirmed with a source-to-sink trace, left as needs-validation, or rejected with the control that stops it, and only confirmed findings get a severity.
 
-**Triggers:** secure code, user input, authentication, API endpoint, database query, file upload, outbound request, multi-tenant, LLM tools
+**Triggers:** secure code, user input, authentication, API endpoint, database query, file upload, outbound request, multi-tenant, LLM tools, is this code vulnerable
 
 ---
 
