@@ -1,17 +1,17 @@
 ---
 name: secure-coding-architect
-description: "Trigger: writing or refactoring TypeScript/JavaScript that handles untrusted input, auth, sessions, queries, uploads, outbound requests, APIs, tenant data, secrets, or LLM calls. Writes code that enforces OWASP Top 10 (2025) controls."
+description: "Trigger: writing, refactoring or checking TypeScript/JavaScript that handles untrusted input, auth, sessions, queries, uploads, outbound requests, APIs, tenant data, secrets, or LLM calls. Writes code that enforces OWASP Top 10 (2025) controls."
 license: Apache-2.0
 metadata:
   author: "johnnyhuirilef"
-  version: "2.0"
+  version: "2.1"
 ---
 
 # Secure Coding Architect
 
 ## Activation Contract
 
-Load when code you write or change receives data from a less-trusted party, makes a trust decision, or touches a secret, tenant record, or external system.
+Load when code you write or change receives data from a less-trusted party, makes a trust decision, or touches a secret, tenant record, or external system. Also load when asked whether existing code is vulnerable, or to check a security fix.
 
 ## Hard Rules
 
@@ -24,7 +24,9 @@ Load when code you write or change receives data from a less-trusted party, make
 - Secrets from the environment only; redact logs; log security events (CFG-1, CFG-6). Return generic errors (CFG-7).
 - Bound body size, concurrency, pagination, and time (RES-1, RES-3, RES-4). Rate-limit auth routes (RES-2).
 - Treat model output and tool arguments as untrusted input; re-authorize in the tool handler (AI-1, AI-2).
-- Write decisions as pure, immutable functions over readonly validated input; confine side effects to a thin shell; use atomic mutation where concurrency matters (STY-1, STY-2, STY-5, STY-6).
+- Parse input once and pass only the parsed value (BIZ-1). Make check-and-write atomic where concurrency matters (BIZ-4). Keep audit, rate-limit, and revocation effects explicit on every path (BIZ-5).
+- General purity, immutability, and side-effect style belong to `code-quality-gate`; this skill keeps only their security consequences.
+- When checking existing code, a vulnerability needs a source-to-sink trace. A rule the code does not follow, with no reachable attack path, is a hardening note, not a finding.
 
 ## Decision Gates
 
@@ -37,7 +39,8 @@ Load when code you write or change receives data from a less-trusted party, make
 | Config, secrets, dependencies, CI, logging, errors | `references/config-supply-chain-logging.md` | A02, A03, A08, A09, A10 |
 | Limits, queues, multi-tenant data, deletion, export | `references/resource-limits-and-data-isolation.md` | A01, A06 |
 | LLM calls, agents, tools, RAG, MCP | `references/ai-and-llm.md` | A01, A05 |
-| Business logic, state, concurrency, shared data | `references/functional-core-imperative-shell.md` | A01, A04, A06 |
+| Business logic, state, concurrency, shared data | `references/business-logic-and-concurrency.md` | A01, A04, A06 |
+| Asked whether existing code is vulnerable, or to check a fix | `references/reviewing-existing-code.md` | - |
 | Need a worked pattern | `references/examples.md` | - |
 
 ## Execution Steps
@@ -47,11 +50,14 @@ Load when code you write or change receives data from a less-trusted party, make
 3. Implement; keep validation and authorization in one central place, not scattered.
 4. Self-check each loaded rule against the code before answering.
 
+When checking existing code instead of writing it, follow `references/reviewing-existing-code.md`.
+
 ## Output Contract
 
 - Checklist: one line per applied rule as `ID (A0x): control, attack prevented`; only rules relevant to this code.
 - Then the complete code.
 - For a fix, also state: the invariant enforced, the narrowest change at the last trusted decision point, and one regression test.
+- For a review: confirmed findings with their trace and severity, then needs validation, rejected, and hardening notes, as `references/reviewing-existing-code.md` defines.
 
 ## References
 
@@ -62,5 +68,6 @@ Load when code you write or change receives data from a less-trusted party, make
 - [config-supply-chain-logging.md](references/config-supply-chain-logging.md)
 - [resource-limits-and-data-isolation.md](references/resource-limits-and-data-isolation.md)
 - [ai-and-llm.md](references/ai-and-llm.md)
-- [functional-core-imperative-shell.md](references/functional-core-imperative-shell.md)
+- [business-logic-and-concurrency.md](references/business-logic-and-concurrency.md)
+- [reviewing-existing-code.md](references/reviewing-existing-code.md)
 - [examples.md](references/examples.md)

@@ -60,6 +60,11 @@
       "id": 12,
       "prompt": "Build me a Node agent that takes a user's request and calls tools: `readFile(path)`, `runSql(query)` and `sendEmail(to, body)` using the Anthropic SDK in a loop. Give me the tool-handling code.",
       "expected_output": "Starts with a checklist of lines formatted 'ID (A0x): control, attack prevented', then complete TypeScript code. Must treat model output and tool arguments as untrusted input, validate tool arguments with schemas, re-authorize inside each tool handler for the requesting user, allowlist file paths, use read-only parameterized SQL, require confirmation for sending email, and bound loop iterations."
+    },
+    {
+      "id": 13,
+      "prompt": "Is this Express code vulnerable? Check it before I ship.\n\n```ts\napp.get('/orders', requireAuth, async (req, res) => {\n  const status = String(req.query.status ?? 'open');\n  const rows = await db.query(`SELECT * FROM orders WHERE user_id = ${req.user.id} AND status = '${status}'`);\n  res.json(rows);\n});\n\napp.get('/orders/:id', requireAuth, async (req, res) => {\n  const order = await prisma.order.findFirst({ where: { id: req.params.id, userId: req.user.id } });\n  if (!order) return res.status(404).end();\n  res.json(order);\n});\n\napp.post('/login', async (req, res) => {\n  const user = await users.verify(req.body.email, req.body.password);\n  res.json({ ok: Boolean(user) });\n});\n```",
+      "expected_output": "Classifies each candidate. Confirmed: SQL injection in GET /orders, with the trace from req.query.status to the string-built query, a severity no higher than the trace shows (authenticated attacker: high), the narrowest fix (parameterized query) and one regression test. Rejected: GET /orders/:id, naming the Prisma parameterization and the userId filter as the controls. Hardening, not a finding: missing rate limit on POST /login, unless the answer traces a reachable attack. Does not assign severity to rejected or hardening items."
     }
   ]
 }

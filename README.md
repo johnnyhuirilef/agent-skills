@@ -16,7 +16,6 @@ npx skills add johnnyhuirilef/agent-skills
 
 ### Individual skills
 ```bash
-npx skills add johnnyhuirilef/agent-skills --skill 4r-review
 npx skills add johnnyhuirilef/agent-skills --skill ddd-canvas-generator
 npx skills add johnnyhuirilef/agent-skills --skill unit-test-declarative-architect
 npx skills add johnnyhuirilef/agent-skills --skill secure-coding-architect
@@ -27,13 +26,6 @@ npx skills add johnnyhuirilef/agent-skills --skill code-quality-gate
 ---
 
 ## Available Skills
-
-### [4r-review](skills/4r-review/)
-Structured code review across four independent lenses — Risk, Readability, Reliability, Resilience. Forces coverage of every class of problem that single-axis reviews miss.
-
-**Triggers:** "review", "revisar", "auditar", "4R", "code review"
-
----
 
 ### [ddd-canvas-generator](skills/ddd-canvas-generator/)
 Generate and critique Domain-Driven Design canvases — Bounded Context Canvas v5 and Aggregate Design Canvas v1.1. Includes C4 diagrams, state transitions, and strategic classification.
@@ -50,9 +42,9 @@ Generate high-quality declarative unit tests with AAA structure, Fishery factori
 ---
 
 ### [secure-coding-architect](skills/secure-coding-architect/)
-Write and refactor secure TypeScript/JavaScript with ID-tagged rules mapped to OWASP Top 10 (2025). Self-contained: rule references cover injection, auth/sessions, access control, SSRF/uploads/deserialization, config/supply chain/logging, resource limits, tenant isolation, and LLM/agent tools.
+Write and refactor secure TypeScript/JavaScript with ID-tagged rules mapped to OWASP Top 10 (2025). Self-contained: rule references cover injection, auth/sessions, access control, SSRF/uploads/deserialization, config/supply chain/logging, resource limits, tenant isolation, business logic and concurrency, and LLM/agent tools. Also checks existing code: each candidate is confirmed with a source-to-sink trace, left as needs-validation, or rejected with the control that stops it, and only confirmed findings get a severity.
 
-**Triggers:** secure code, user input, authentication, API endpoint, database query, file upload, outbound request, multi-tenant, LLM tools
+**Triggers:** secure code, user input, authentication, API endpoint, database query, file upload, outbound request, multi-tenant, LLM tools, is this code vulnerable
 
 ---
 
@@ -74,8 +66,6 @@ A quality gate for TypeScript/JavaScript changes, built from rules that each cam
 
 ```
 skills/
-├── 4r-review/
-│   └── SKILL.md
 ├── ddd-canvas-generator/
 │   ├── SKILL.md
 │   └── references/
@@ -103,6 +93,10 @@ skills/
 
 `benchmarks/` holds the tools used to measure skill changes before they are merged: a mutation test for unit-test skills, a scorer for DDD review and implementation answers, and a typecheck of the TypeScript examples inside a skill. See [benchmarks/README.md](benchmarks/README.md) for how to run them and the recorded baselines.
 
+## Deprecated skills
+
+Retired skills live in [`deprecated/`](deprecated/), outside `skills/`, so the installer skips them. See [`deprecated/README.md`](deprecated/README.md) for why each one was retired and what to use instead.
+
 ## Philosophy
 
 - **Deterministic** — consistent output regardless of phrasing
@@ -112,4 +106,4 @@ skills/
 
 ---
 
-**Latest Update:** June 2026
+**Latest Update:** December 2026
