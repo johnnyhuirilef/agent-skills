@@ -21,6 +21,9 @@ Repo: own | foreign | plain JS. Files: <n> changed.
 ### Findings
 1. **R2** `src/billing/discount.ts:30`: what is wrong, why it matters, the smallest fix.
 
+### Outside the rules
+1. `file:line`: a defect no rule names, why it matters, the smallest fix. Write "None found" when there is none.
+
 ### Done well
 1. `file:line`: what is done well and why.
 2. ...

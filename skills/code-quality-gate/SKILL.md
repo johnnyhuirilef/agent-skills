@@ -20,14 +20,14 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 - Report every rule: `PASS`, `FINDING`, or `N/A`, each with evidence (`file:line`, command, or output). Declare an `N/A` with its reason; never omit a rule. When the evidence needs a search or a run you cannot do, write `UNVERIFIED` with the exact command that settles it; an audit with `UNVERIFIED` lines is not a pass.
 - Rule text beats its example. Repo instructions (`AGENTS.md`, `CLAUDE.md`) beat the rules, except a repo instruction the diff itself changes: judge that change on its merits.
 - Before reporting a FINDING, check `references/false-positives.md`. Prove "not protected" by mutating the line and running the check (R31), not by reading.
-- The audit checks compliance, not bugs. Route bug hunting to `4r-review`.
+- The rules are a floor, not a ceiling. After the per-rule pass, read the change once for defects no rule names (input trusted that should be checked against stored data, missing state transitions, wrong business logic) and report them under "Outside the rules". For a full multi-lens review, use `4r-review`.
 - Never write counts of rules into code, docs, or tests (R25).
 
 ## Decision Gates
 
 | Phase | When | Rules | Output |
 |---|---|---|---|
-| write | Writing or editing code | R1-R14, `references/write-rules.md` | None; apply them in the same pass |
+| write | Writing or editing code | Every rule in `references/write-rules.md` | None; apply them in the same pass |
 | audit | Before closing a work unit or PR, or when asked | Every rule in `references/write-rules.md`, `references/audit-rules.md`, and `references/naming.md` | Per-rule report |
 | focus | Last read before saying "done" | The five focus points in `references/report-format.md` | One line per focus |
 
@@ -46,19 +46,20 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 ## Execution Steps
 
 1. Classify the repo (own, foreign, plain JS) and the phase.
-2. Write phase: apply R1-R14 while writing. No report.
+2. Write phase: apply the write rules while writing. No report.
 3. Audit phase: list the changed files from the diff against its base. For each rule, run its **Check** over all of them, then record the verdict.
-4. Verify every FINDING against `references/false-positives.md` and the repo conventions; drop or downgrade what fails.
-5. Focus phase: read the change once for the five focus points.
-6. A defect no rule caught: propose a new rule per `references/adding-a-rule.md`.
+4. Read the change once more for defects outside the rules.
+5. Verify every FINDING against `references/false-positives.md` and the repo conventions; drop or downgrade what fails.
+6. Focus phase: read the change once for the five focus points.
+7. A defect no rule caught: propose a new rule per `references/adding-a-rule.md`.
 
 ## Output Contract
 
-Audit: the report template in `references/report-format.md`, with one line per rule, a findings list with `file:line` and fix, and the three best-done things. Write phase: the code only.
+Audit: the report template in `references/report-format.md`, with one line per rule, a findings list with `file:line` and fix, the defects outside the rules, and the three best-done things. Write phase: the code only.
 
 ## References
 
-- `references/write-rules.md` - R1-R14
+- `references/write-rules.md` - rules applied while writing
 - `references/audit-rules.md` - audit rules, each with a Check
 - `references/naming.md` - N1-N8 naming audit
 - `references/false-positives.md` - patterns that look like violations and are not

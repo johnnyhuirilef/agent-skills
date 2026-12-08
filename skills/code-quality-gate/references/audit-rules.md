@@ -1,6 +1,6 @@
 # Audit Rules
 
-Run each rule as one pass over every changed file. The **Check** line says how to look. The audit also re-checks R1-R14 (`write-rules.md`) and runs N1-N8 (`naming.md`).
+Run each rule as one pass over every changed file. The **Check** line says how to look. The audit also re-checks every rule in `write-rules.md` and runs N1-N8 (`naming.md`).
 
 Same four lines as the write rules, plus **Check**. When a rule and its example seem to conflict, the rule text wins.
 
@@ -214,23 +214,3 @@ Same four lines as the write rules, plus **Check**. When a rule and its example 
 - **Does not mean:** always copying. A value nobody changes later, or that must look the same on both sides, may be shared.
 - **Check:** for each value stored in two places (cache and response, state and event), find who can change it afterwards.
 
-## R45. Check-then-act on shared state is one atomic operation
-- **Guards against:** lost updates and resurrected records when two requests interleave between the read and the write.
-- **Bad:** `const token = await repo.findById(id); if (token.status === 'active') await repo.save({ ...token, status: 'revoked' })`.
-- **Good:** one conditional write that repeats the predicate (`UPDATE ... WHERE id = $1 AND status = 'active'`), or a compare-and-set on a version.
-- **Does not mean:** locking everything. State that only one request can own needs no atomicity.
-- **Check:** for each read followed by a write of the same record or key (find + save, get + set, exists + insert, an upsert after a check), confirm the write repeats the read's predicate or uses a version or lock.
-
-## R46. Every outbound call has a timeout, and only idempotent operations are retried
-- **Guards against:** a hung dependency holding the request until the platform kills it, and a retry that charges or sends twice.
-- **Bad:** `http.post(chargeUrl, body)` with no timeout, inside a generic retry loop.
-- **Good:** an explicit timeout per call; retries only for idempotent operations or with an idempotency key, with capped backoff and jitter.
-- **Does not mean:** retrying every error. Retry only failures that can succeed later (timeouts, 5xx, throttling), never validation errors.
-- **Check:** for each new HTTP, database, queue, or SDK call, find its timeout. For each retry, find the idempotency guarantee and the filter on retryable errors.
-
-## R47. Validate before any effect
-- **Guards against:** an effect that happens before a validation fails (a claimed idempotency key, an audit row, an enqueued job), which turns the legitimate retry into a rejection or leaves a half-done operation.
-- **Bad:** `await idempotency.claim(key); const input = schema.parse(body);`.
-- **Good:** parse and validate first; then claim the key, write the audit, and enqueue.
-- **Does not mean:** validating what needs the effect's result. Every check that depends only on the input runs before the first effect.
-- **Check:** for each handler in the diff, list its effects in order and mark where the last input validation sits.
