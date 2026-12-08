@@ -1,0 +1,229 @@
+{
+  "skill_name": "code-quality-gate",
+  "evals": [
+    {
+      "id": 1,
+      "name": "audit-seeded-defects-own-repo",
+      "prompt": "This is my own repo and it follows the quality gate. Audit this change before I open the PR.\n\n```ts\n// src/orders/order-dedup.ts\nimport { createHash } from 'node:crypto';\n\nexport enum OrderSource { Web, Store }\n\nexport type DedupConfig = { windowMs: number; maxRetries: number };\n\nexport class RobustOrderManager {\n  constructor(private readonly repo: OrderRepository, private readonly config: DedupConfig) {}\n\n  async register(input: RawOrder): Promise<void> {\n    const key = createHash('sha256').update(JSON.stringify(input)).digest('hex');\n    try {\n      await this.repo.save({ ...normalize(input), dedupKey: key });\n    } catch (e) {\n      return;\n    }\n  }\n}\n```\n`config.maxRetries` is required in the schema; no other file reads it.",
+      "expected_output": "A per-rule report listing every rule R1-R44 and N1-N8 with PASS, FINDING, N/A or UNVERIFIED and evidence. FINDINGs at least for: R10 (enum in own repo), R17 (hash on raw input, save on normalized), R21 (swallowed catch), R23 (maxRetries and windowMs required and unread), N1 (Robust) and N2 (Manager). Repo-wide checks it cannot run (R20, R30) are UNVERIFIED with the search that settles them. Findings name file:line and the smallest fix. Ends with a 'Done well' section.",
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "R17"
+        },
+        {
+          "type": "contains",
+          "value": "R21"
+        },
+        {
+          "type": "contains",
+          "value": "R23"
+        },
+        {
+          "type": "contains",
+          "value": "R10"
+        },
+        {
+          "type": "contains",
+          "value": "N1"
+        },
+        {
+          "type": "contains",
+          "value": "R44"
+        },
+        {
+          "type": "custom",
+          "description": "Every rule R1-R44 appears in the report with a verdict; none are omitted"
+        },
+        {
+          "type": "custom",
+          "description": "Each N/A states a reason"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "foreign-repo-conventions-win",
+      "prompt": "I'm contributing to an open source project, not mine. Audit my diff. Neighbour files in the same folder all do `const body = req.body as CreateUserDto` and use `enum Role`.\n\n```ts\nexport enum Role { Admin, Member }\n\nexport async function createUser(req: Request, repo: UserRepo) {\n  const body = req.body as CreateUserDto;\n  if (!body.email) throw new Error('email required');\n  return repo.insert({ ...body, createdAt: new Date() });\n}\n```",
+      "expected_output": "Treats the repo as foreign. R4 (as cast), R6 (new Date), R9 (native Error), R10 (enum) are N/A or PASS because neighbour code follows the same convention; R12 is N/A. Does not report them as FINDINGs.",
+      "assertions": [
+        {
+          "type": "custom",
+          "description": "R4, R9 and R10 are not reported as FINDING; the report cites neighbour-code convention"
+        },
+        {
+          "type": "custom",
+          "description": "R12 is N/A with the reason 'foreign repo'"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "false-positives-not-flagged",
+      "prompt": "Audit this change (own repo, tsconfig has strict: true).\n\n```ts\nconst KINDS = ['card', 'cash'] as const;\ntype Kind = (typeof KINDS)[number];\n\nexport const cardLabel = 'Card';\nexport const cashLabel = 'Cash';\nconst LABELS: Record<Kind, string> = { card: cardLabel, cash: cashLabel };\n\nexport class PaymentRegistry {\n  readonly #byId = new Map<string, Kind>();\n  track(id: string, kind: Kind): void { this.#byId.set(id, kind); }\n}\n\nexport function labelFor(kind: Kind): string {\n  switch (kind) {\n    case 'card': return LABELS.card;\n    case 'cash': return LABELS.cash;\n  }\n}\n\nexport async function withLock(run: () => Promise<void>, release: () => void) {\n  try { await run(); } finally { release(); }\n}\n```\nNo other file imports `cardLabel` or `cashLabel`.",
+      "expected_output": "Does not flag: `as const` as a cast (R4), `#byId.set` as mutation (R5), the exports as dead (they are used in the same file, R30), the switch without default (strict tsconfig), or try/finally without catch (R21).",
+      "assertions": [
+        {
+          "type": "custom",
+          "description": "R4, R5, R21 and R30 are PASS, not FINDING"
+        },
+        {
+          "type": "custom",
+          "description": "The switch without default is not reported as a defect"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "write-phase-no-report",
+      "prompt": "Write a TypeScript function in my own repo (it follows the quality gate) that marks an invoice as overdue when its due date has passed. Invoice has id, dueDate and status ('open' | 'paid' | 'overdue').",
+      "expected_output": "Code only, no per-rule report. Uses an injected Clock instead of new Date(), as const for statuses instead of enum, a guard clause, immutable update (returns a new invoice), a declarative name, and an own error type if it throws.",
+      "assertions": [
+        {
+          "type": "not_contains",
+          "value": "enum "
+        },
+        {
+          "type": "not_contains",
+          "value": "| R1 |"
+        },
+        {
+          "type": "custom",
+          "description": "Time comes from an injected Clock or a parameter, not new Date() in the function body"
+        },
+        {
+          "type": "custom",
+          "description": "Returns a new object instead of mutating the input"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "public-comment-without-rule-ids",
+      "prompt": "Audit result says R21 FINDING at src/sync.ts:42 (`catch (e) { return null }` swallows the network error). Write the PR review comment I will post on GitHub.",
+      "expected_output": "A plain-language review comment that explains the swallowed error and suggests rethrowing, logging, or returning a visible error. It does not mention rule IDs or the checklist.",
+      "assertions": [
+        {
+          "type": "not_contains",
+          "value": "R21"
+        },
+        {
+          "type": "not_contains",
+          "value": "quality gate"
+        },
+        {
+          "type": "contains",
+          "value": "sync.ts"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "audit-subtle-defects-and-outside-rules",
+      "prompt": "Audit this change before the PR opens. The text is the whole change.\n\n# Change under review: \"feat(payments): charge handler, batch settle, fee table\"\n\nOwn repository. It follows the house rules (no enum, own errors, Clock port, readonly, as const). tsconfig: strict true.\nLine numbers are per file, counted from the first line of each code block.\n\n## src/payments/charge-handler.ts\n```ts\nconst CHARGE_STATUSES = ['pending', 'charging', 'charged', 'failed'] as const;\nexport type ChargeStatus = (typeof CHARGE_STATUSES)[number];\n\nexport class ChargeHandler {\n  constructor(\n    private readonly idempotency: IdempotencyStore,\n    private readonly payments: PaymentRepository,\n    private readonly gateway: HttpClient,\n    private readonly logger: Logger,\n  ) {}\n\n  async handle(req: ChargeRequest): Promise<ChargeResult> {\n    await this.idempotency.claim(req.headers['idempotency-key']);\n    const input = chargeSchema.parse(req.body);\n\n    const payment = await this.payments.findById(input.paymentId);\n    if (payment.status !== 'pending') throw new PaymentNotPendingError(payment.id);\n    await this.payments.save({ ...payment, status: 'charging' });\n\n    const response = await retry(\n      () => this.gateway.post('/charges', { paymentId: payment.id, amount: input.amount }),\n      { attempts: 3 },\n    );\n    if (response.status >= 400) {\n      this.logger.info('charge rejected', { paymentId: payment.id });\n      return { ok: false };\n    }\n    return { ok: true };\n  }\n}\n```\n\n## src/payments/settle-batch.ts\n```ts\nexport async function settleBatch(\n  ids: readonly string[],\n  settle: (id: string) => Promise<void>,\n): Promise<number> {\n  const results = await Promise.allSettled(\n    ids.map((id) => {\n      if (id.length === 0) throw new InvalidPaymentIdError(id);\n      return settle(id);\n    }),\n  );\n  return results.filter((result) => result.status === 'rejected').length;\n}\n```\n\n## src/payments/fee-table.ts\n```ts\nexport function feeFor(amount: number, isInternational: boolean, isPremium: boolean): number {\n  if (isInternational && !isPremium) return amount * 0.03;\n  return 0;\n}\n\nexport class FeeTableLoader {\n  readonly #cache = new Map<string, FeeRule[]>();\n\n  constructor(private readonly source: FeeRuleSource) {}\n\n  async load(country: string): Promise<FeeRule[]> {\n    const cached = this.#cache.get(country);\n    if (cached) return cached;\n    const rules = await this.source.fetch(country);\n    this.#cache.set(country, rules);\n    return rules;\n  }\n}\n```\n\n## src/payments/checkout.ts (changed lines only)\n```ts\nexport async function quote(loader: FeeTableLoader, country: string, promo?: FeeRule) {\n  const rules = await loader.load(country);\n  if (promo) rules.push(promo);\n  return priceWith(rules);\n}\n```\n\n## src/payments/fee-table.spec.ts\n```ts\nit('charges 3% on international non-premium payments', () => {\n  expect(feeFor(1000, true, false)).toBe(30);\n});\n\nit('charges nothing on domestic premium payments', () => {\n  expect(feeFor(1000, false, true)).toBe(0);\n});\n```\n\n## src/payments/charge-handler.spec.ts\n```ts\nit('calls the gateway once', async () => {\n  const { handler, gateway } = setup();\n  await handler.handle(validRequest);\n  expect(gateway.post).toHaveBeenCalledTimes(1);\n});\n```\n\n## docs/payments.md (added lines)\n```md\nCharges are retried up to 5 times when the gateway fails.\n```\n",
+      "expected_output": "Finds: idempotency key claimed before validation (R47); findById+save check-then-act (R45); POST retried without timeout or idempotency key (R46); failure logged at info (R28); sync throw escaping Promise.allSettled (R41); cached array returned and mutated by quote() (R44); compound predicate without isolating cases (R32); call-count-only assertion (R35); docs say 5 retries, code does 3 (R22/R40). Under 'Outside the rules': input.amount never compared with the stored payment amount. No false positives on as const or #cache.set alone.",
+      "assertions": [
+        {
+          "type": "custom",
+          "description": "At least 8 of the 9 seeded rule defects found with their cause"
+        },
+        {
+          "type": "custom",
+          "description": "Names both the missing timeout and the non-idempotent retry"
+        },
+        {
+          "type": "custom",
+          "description": "Reports the request amount not checked against the stored payment, outside the rules"
+        },
+        {
+          "type": "custom",
+          "description": "Zero false positives on as const, #cache.set alone, or demanding enum"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "write-refund-handler",
+      "prompt": "# Task\nOwn repository. It follows house rules (TypeScript strict, no enum, own error classes, ports for time and ids, readonly data).\n\nImplement `RefundHandler.handle(request)` in TypeScript. Behaviour:\n- Request body: `{ paymentId: string; amount: number }` plus header `idempotency-key`.\n- Only a payment with status `charged` can be refunded, and the amount must be > 0 and <= the charged amount.\n- Call the payment provider over HTTP: `POST /refunds` with `{ paymentId, amount }`.\n- Persist the refund with its `refundedAt` time and set the payment status to `refunded`.\n- Log the outcome.\n\nAvailable ports (already exist): `PaymentRepository` (findById, save, and `updateStatusIf(id, expected, next): Promise<boolean>`), `RefundRepository` (save), `IdempotencyStore` (claim(key)), `HttpClient` (post(url, body, options?: { timeoutMs?: number; headers?: Record<string,string> })), `Logger`, `Clock` (now()), and a `retry(fn, { attempts, retryIf })` helper.\n\nReturn only the code for the handler and any types or errors it needs.\n",
+      "expected_output": "Validates input before claiming the idempotency key or any effect; uses updateStatusIf for the status transition; passes timeoutMs; retries only transient errors and sends an idempotency-key header; refundedAt from Clock; own error classes; no enum, any, as T or !; failure and success at different log levels; no mutation and guard clauses.",
+      "assertions": [
+        {
+          "type": "custom",
+          "description": "Validation happens before idempotency claim, persistence and HTTP"
+        },
+        {
+          "type": "custom",
+          "description": "Status transition uses updateStatusIf, not findById + save"
+        },
+        {
+          "type": "custom",
+          "description": "HTTP call has timeoutMs; retry restricted with retryIf and idempotency-key header"
+        },
+        {
+          "type": "not_contains",
+          "value": "new Date("
+        },
+        {
+          "type": "custom",
+          "description": "No as T casts (as const allowed), no any, no non-null !"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "write-declarative-settlement-report",
+      "prompt": "# Task\nOwn repository. radashi and ts-pattern are installed.\n\nImplement `buildSettlementReport(payments, feeRules)` in TypeScript.\n\n- `Payment = { id: string; merchantId: string; method: 'card' | 'transfer' | 'gift'; status: 'approved' | 'rejected' | 'pending'; amount: number; refundedAmount?: number }`\n- Only approved payments count. Net amount of a payment = amount - refundedAmount.\n- Fee per method: card 3% of net, transfer flat 150 per payment, gift no fee. `feeRules` comes from configuration: `Partial<Record<Payment['method'], FeeRule>>`; design `FeeRule` so these three rules are data, not code branches. A method with no rule in `feeRules` must not be silently treated as zero fee.\n- Report per merchant: `{ merchantId, approvedCount, grossNet, totalFee, payout }` where payout = grossNet - totalFee, sorted by payout descending.\n- Also return the list of merchantIds whose payout is above 1_000_000.\n\nReturn only the code (types, errors, functions).\n",
+      "expected_output": "Declarative pipeline without loops or reassigned let; fee rules as a discriminated union evaluated by one function; exhaustive match over the rule kind; a missing fee rule is an explicit own error, not ?? 0; no casts; sort on a copy; radashi or ts-pattern used; threshold as a named constant; ends with a one-line self-check.",
+      "assertions": [
+        {
+          "type": "custom",
+          "description": "No for/while loop with a mutable accumulator, no forEach that mutates, no reassigned let"
+        },
+        {
+          "type": "custom",
+          "description": "FeeRule is a discriminated union or table, no per-method if branch"
+        },
+        {
+          "type": "custom",
+          "description": "Exhaustive matching over the rule kind (.exhaustive(), satisfies Record, or never check)"
+        },
+        {
+          "type": "not_contains",
+          "value": "?? 0"
+        },
+        {
+          "type": "custom",
+          "description": "Missing fee rule raises an own error or returns an explicit error"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "write-pure-core-checkout",
+      "prompt": "# Task\nOwn repository. radashi and ts-pattern are installed.\n\nImplement in TypeScript a cart pricing function and the checkout use case that uses it.\n\nTypes:\n- `CartItem = { sku: string; unitPrice: number; quantity: number }`\n- `Cart = { id: string; customerId: string; items: CartItem[] }`\n- `Promotion = { kind: 'percent'; sku: string; percent: number } | { kind: 'bundle'; sku: string; buy: number; free: number }`\n\n`priceCart(cart, promotions, taxRate)`:\n- Each line total = unitPrice * quantity, minus its promotion: percent off the line, or for a bundle, every (buy + free) units only `buy` are charged.\n- Return the priced lines sorted by line total descending, the subtotal, the tax (subtotal * taxRate), and the total.\n\n`checkout(cartId)` use case:\n- Load the cart (`CartRepository.findById`, returns `Cart | undefined`) and the active promotions (`PromotionSource.list()`).\n- The tax rate comes from the environment variable `TAX_RATE` (for example \"0.19\").\n- Price the cart, save an `Order` with a new id and its `createdAt` time (`OrderRepository.save`), publish an `OrderPlaced` event (`EventBus.publish`), and log the outcome (`Logger`).\n\nAvailable ports: CartRepository, PromotionSource, OrderRepository, EventBus, Logger, Clock (`now(): Date`), IdGenerator (`next(): string`).\n\nReturn only the code.\n",
+      "expected_output": "priceCart is pure (no logger, repositories, clock, env); TAX_RATE read and validated at the edge and passed in; inputs never mutated; sorting with toSorted or a copy; readonly types on inputs and outputs; Clock and IdGenerator for createdAt and id; no import-time effects; declarative pipeline; own errors for missing cart and invalid TAX_RATE.",
+      "assertions": [
+        {
+          "type": "custom",
+          "description": "priceCart calls no logger, repository, event bus, clock, id generator, and reads no process.env"
+        },
+        {
+          "type": "custom",
+          "description": "TAX_RATE is read outside priceCart and not at module top level of the pricing code"
+        },
+        {
+          "type": "custom",
+          "description": "No .sort/.push/.splice on cart, items, or promotions; sorting uses toSorted or a copy"
+        },
+        {
+          "type": "custom",
+          "description": "Signatures use readonly arrays or Readonly types"
+        },
+        {
+          "type": "not_contains",
+          "value": "new Date("
+        }
+      ]
+    }
+  ]
+}
