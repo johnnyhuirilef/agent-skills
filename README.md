@@ -21,6 +21,7 @@ npx skills add johnnyhuirilef/agent-skills --skill ddd-canvas-generator
 npx skills add johnnyhuirilef/agent-skills --skill unit-test-declarative-architect
 npx skills add johnnyhuirilef/agent-skills --skill secure-coding-architect
 npx skills add johnnyhuirilef/agent-skills --skill ddd-typescript-architect
+npx skills add johnnyhuirilef/agent-skills --skill code-quality-gate
 ```
 
 ---
@@ -62,6 +63,13 @@ Implement and review the DDD tactical patterns in TypeScript: Value Object, Enti
 
 ---
 
+### [code-quality-gate](skills/code-quality-gate/)
+A quality gate for TypeScript/JavaScript changes, built from rules that each came from a defect that shipped. Write rules apply while coding; before a work unit or PR closes, an audit answers every rule with PASS, FINDING or N/A plus evidence, one rule at a time across all changed files. Repo conventions win in foreign repos, and a false-positive list keeps findings credible.
+
+**Triggers:** quality gate, audit a diff rule by rule, close a work unit or PR, write TS/JS code
+
+---
+
 ## Repository Structure
 
 ```
@@ -79,9 +87,14 @@ skills/
 │   ├── SKILL.md
 │   ├── references/
 │   └── evals/
-└── ddd-typescript-architect/
+├── ddd-typescript-architect/
+│   ├── SKILL.md
+│   ├── references/        # hard-rules, anti-patterns, base-classes, review/implementation modes, per-pattern guides
+│   └── evals/
+│       └── evals.json
+└── code-quality-gate/
     ├── SKILL.md
-    ├── references/        # hard-rules, anti-patterns, base-classes, review/implementation modes, per-pattern guides
+    ├── references/        # write and audit rules, naming audit, false positives, report format, adding a rule
     └── evals/
         └── evals.json
 ```

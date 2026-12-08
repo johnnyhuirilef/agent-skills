@@ -1,0 +1,66 @@
+---
+name: code-quality-gate
+description: "Trigger: quality gate, audit a diff rule by rule, close a work unit or PR, write TS/JS code. Applies write rules while coding and an exhaustive per-rule audit."
+license: Apache-2.0
+metadata:
+  author: "johnnyhuirilef"
+  version: "1.0"
+---
+
+# Code Quality Gate
+
+## Activation Contract
+
+Load when writing or changing TypeScript/JavaScript code, before declaring a work unit, slice, or PR done, or when asked to audit a diff against the rules. Every rule came from a defect that shipped.
+
+## Hard Rules
+
+- The rules are an internal artifact. Never paste rule IDs or this list into PR comments, tickets, or commits; write each finding in plain terms.
+- Audit one rule at a time across every changed file, never file by file.
+- Report every rule: `PASS`, `FINDING`, or `N/A`, each with evidence (`file:line`, command, or output). Declare an `N/A` with its reason; never omit a rule.
+- Rule text beats its example. Repo instructions (`AGENTS.md`, `CLAUDE.md`) beat the rules, except a repo instruction the diff itself changes: judge that change on its merits.
+- Before reporting a FINDING, check `references/false-positives.md`. Prove "not protected" by mutating the line and running the check (R31), not by reading.
+- The audit checks compliance, not bugs. Route bug hunting to `4r-review`.
+- Never write counts of rules into code, docs, or tests (R25).
+
+## Decision Gates
+
+| Phase | When | Rules | Output |
+|---|---|---|---|
+| write | Writing or editing code | R1-R14, `references/write-rules.md` | None; apply them in the same pass |
+| audit | Before closing a work unit or PR, or when asked | R1-R44 + N1-N8, `references/audit-rules.md`, `references/naming.md` | Per-rule report |
+| focus | Last read before saying "done" | The five focus points in `references/report-format.md` | One line per focus |
+
+| Repo | Authority |
+|---|---|
+| Own (user or repo instructions adopt this gate) | Every rule applies |
+| Foreign (default) | Neighbour-code conventions win. R12 is N/A. R4, R6, R9, R10 apply only if neighbour code already follows them. A pattern the neighbour code uses is not a FINDING |
+| Plain JavaScript | R4, R10, R24, R36 are N/A |
+
+| The change touches | Also load |
+|---|---|
+| Tests, mocks, fakes, time | `unit-test-declarative-architect` |
+| Aggregates, value objects, domain errors, ports | `ddd-typescript-architect` |
+| Input, auth, secrets, logs with user data | `secure-coding-architect` |
+
+## Execution Steps
+
+1. Classify the repo (own, foreign, plain JS) and the phase.
+2. Write phase: apply R1-R14 while writing. No report.
+3. Audit phase: list the changed files from the diff against its base. For each rule, run its **Check** over all of them, then record the verdict.
+4. Verify every FINDING against `references/false-positives.md` and the repo conventions; drop or downgrade what fails.
+5. Focus phase: read the change once for the five focus points.
+6. A defect no rule caught: propose a new rule per `references/adding-a-rule.md`.
+
+## Output Contract
+
+Audit: the report template in `references/report-format.md`, with one line per rule, a findings list with `file:line` and fix, and the three best-done things. Write phase: the code only.
+
+## References
+
+- `references/write-rules.md` - R1-R14
+- `references/audit-rules.md` - R15-R44 with a Check per rule
+- `references/naming.md` - N1-N8 naming audit
+- `references/false-positives.md` - patterns that look like violations and are not
+- `references/report-format.md` - report template and the five focus points
+- `references/adding-a-rule.md` - how a rule earns its place or leaves

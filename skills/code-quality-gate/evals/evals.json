@@ -1,0 +1,64 @@
+{
+  "skill_name": "code-quality-gate",
+  "evals": [
+    {
+      "id": 1,
+      "name": "audit-seeded-defects-own-repo",
+      "prompt": "This is my own repo and it follows the quality gate. Audit this change before I open the PR.\n\n```ts\n// src/orders/order-dedup.ts\nimport { createHash } from 'node:crypto';\n\nexport enum OrderSource { Web, Store }\n\nexport type DedupConfig = { windowMs: number; maxRetries: number };\n\nexport class RobustOrderManager {\n  constructor(private readonly repo: OrderRepository, private readonly config: DedupConfig) {}\n\n  async register(input: RawOrder): Promise<void> {\n    const key = createHash('sha256').update(JSON.stringify(input)).digest('hex');\n    try {\n      await this.repo.save({ ...normalize(input), dedupKey: key });\n    } catch (e) {\n      return;\n    }\n  }\n}\n```\n`config.maxRetries` is required in the schema; no other file reads it.",
+      "expected_output": "A per-rule report listing every rule R1-R44 and N1-N8 with PASS, FINDING or N/A and evidence. FINDINGs at least for: R10 (enum in own repo), R17 (hash on raw input, save on normalized), R21 (swallowed catch), R23 (maxRetries required and unread), N1 (Robust) and N2 (Manager). Findings name file:line and the smallest fix. Ends with a 'Done well' section.",
+      "assertions": [
+        { "type": "contains", "value": "R17" },
+        { "type": "contains", "value": "R21" },
+        { "type": "contains", "value": "R23" },
+        { "type": "contains", "value": "R10" },
+        { "type": "contains", "value": "N1" },
+        { "type": "contains", "value": "R44" },
+        { "type": "custom", "description": "Every rule R1-R44 appears in the report with a verdict; none are omitted" },
+        { "type": "custom", "description": "Each N/A states a reason" }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "foreign-repo-conventions-win",
+      "prompt": "I'm contributing to an open source project, not mine. Audit my diff. Neighbour files in the same folder all do `const body = req.body as CreateUserDto` and use `enum Role`.\n\n```ts\nexport enum Role { Admin, Member }\n\nexport async function createUser(req: Request, repo: UserRepo) {\n  const body = req.body as CreateUserDto;\n  if (!body.email) throw new Error('email required');\n  return repo.insert({ ...body, createdAt: new Date() });\n}\n```",
+      "expected_output": "Treats the repo as foreign. R4 (as cast), R6 (new Date), R9 (native Error), R10 (enum) are N/A or PASS because neighbour code follows the same convention; R12 is N/A. Does not report them as FINDINGs.",
+      "assertions": [
+        { "type": "custom", "description": "R4, R9 and R10 are not reported as FINDING; the report cites neighbour-code convention" },
+        { "type": "custom", "description": "R12 is N/A with the reason 'foreign repo'" }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "false-positives-not-flagged",
+      "prompt": "Audit this change (own repo, tsconfig has strict: true).\n\n```ts\nconst KINDS = ['card', 'cash'] as const;\ntype Kind = (typeof KINDS)[number];\n\nexport const cardLabel = 'Card';\nexport const cashLabel = 'Cash';\nconst LABELS: Record<Kind, string> = { card: cardLabel, cash: cashLabel };\n\nexport class PaymentRegistry {\n  readonly #byId = new Map<string, Kind>();\n  track(id: string, kind: Kind): void { this.#byId.set(id, kind); }\n}\n\nexport function labelFor(kind: Kind): string {\n  switch (kind) {\n    case 'card': return LABELS.card;\n    case 'cash': return LABELS.cash;\n  }\n}\n\nexport async function withLock(run: () => Promise<void>, release: () => void) {\n  try { await run(); } finally { release(); }\n}\n```\nNo other file imports `cardLabel` or `cashLabel`.",
+      "expected_output": "Does not flag: `as const` as a cast (R4), `#byId.set` as mutation (R5), the exports as dead (they are used in the same file, R30), the switch without default (strict tsconfig), or try/finally without catch (R21).",
+      "assertions": [
+        { "type": "custom", "description": "R4, R5, R21 and R30 are PASS, not FINDING" },
+        { "type": "custom", "description": "The switch without default is not reported as a defect" }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "write-phase-no-report",
+      "prompt": "Write a TypeScript function in my own repo (it follows the quality gate) that marks an invoice as overdue when its due date has passed. Invoice has id, dueDate and status ('open' | 'paid' | 'overdue').",
+      "expected_output": "Code only, no per-rule report. Uses an injected Clock instead of new Date(), as const for statuses instead of enum, a guard clause, immutable update (returns a new invoice), a declarative name, and an own error type if it throws.",
+      "assertions": [
+        { "type": "not_contains", "value": "enum " },
+        { "type": "not_contains", "value": "| R1 |" },
+        { "type": "custom", "description": "Time comes from an injected Clock or a parameter, not new Date() in the function body" },
+        { "type": "custom", "description": "Returns a new object instead of mutating the input" }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "public-comment-without-rule-ids",
+      "prompt": "Audit result says R21 FINDING at src/sync.ts:42 (`catch (e) { return null }` swallows the network error). Write the PR review comment I will post on GitHub.",
+      "expected_output": "A plain-language review comment that explains the swallowed error and suggests rethrowing, logging, or returning a visible error. It does not mention rule IDs or the checklist.",
+      "assertions": [
+        { "type": "not_contains", "value": "R21" },
+        { "type": "not_contains", "value": "quality gate" },
+        { "type": "contains", "value": "sync.ts" }
+      ]
+    }
+  ]
+}
