@@ -28,6 +28,7 @@ The audit expands this rule into N1-N8 (`naming.md`).
 - **Guards against:** errors the compiler would see and a cast hides.
 - **Bad:** `const user = data as User`.
 - **Good:** a type guard, or a more precise type in the signature.
+- **Also:** a caught error is `unknown`. Narrow it with `instanceof` or a type guard (`if (error instanceof ProviderError)`), never `error as ProviderError`.
 - **Does not mean:** breaking a foreign repo's style. If neighbour code uses the same cast, follow it. `as const` is not a cast.
 
 ## R5. Immutable data
@@ -110,3 +111,31 @@ The audit expands this rule into N1-N8 (`naming.md`).
 - **Good:** parse and validate first; then claim the key, write the audit, and enqueue.
 - **Does not mean:** validating what needs the effect's result. Every check that depends only on the input runs before the first effect.
 - **Check:** for each handler in the diff, list its effects in order and mark where the last input validation sits.
+
+## R48. Declarative code: say what the result is, not how to build it step by step
+- **Guards against:** loops with counters, flags and accumulators that hide the intent and grow a branch per change.
+- **Bad:** `let total = 0; for (const p of payments) { if (p.status === 'approved') { total += p.amount } }`.
+- **Good:** `const total = sum(payments.filter(isApproved), (p) => p.amount)`; `Array.from({ length }, pick)` instead of a push loop; `find`/`some` instead of a flag variable; `Promise.allSettled(items.map(run))` instead of a loop of awaits.
+- **Does not mean:** banning `reduce`, which is a real reduction, or replacing it with a `for` to satisfy a linter. A loop stays when it reads better: early exit over an async sequence, `for await`.
+- **Check:** grep the diff for `for (`, `while (`, `forEach(`, and `let`; each one needs a reason the expression form is worse.
+
+## R49. Rules as data: a variation per case lives in a table, not in a branch per case
+- **Guards against:** an `if`/`switch` arm per kind (payment method, country, type) that every new kind has to edit.
+- **Bad:** `if (method === 'gift') return 8; if (method === 'card') return 18;`.
+- **Good:** `const BUY_ORDER_LENGTH = { gift: 8, card: 18 } as const satisfies Record<Method, number>`, or a discriminated union of rules (`{ kind: 'percent', rate } | { kind: 'flat', amount }`) read by one pure function. Configuration that varies per tenant or merchant is data in config or storage, not code.
+- **Does not mean:** a rules engine for two cases with different logic. When the cases differ in behaviour, not in values, keep the code and match on the union (R50).
+- **Check:** for each `if`/`switch` on a kind, ask whether the arms differ only in values. If so, it is a table.
+
+## R50. Matching on a union is exhaustive
+- **Guards against:** a new member of a union silently falling through a `default`, or returning `undefined`.
+- **Bad:** `switch (rule.kind) { case 'percent': ...; default: return 0 }`.
+- **Good:** `match(rule).with({ kind: 'percent' }, ...).with({ kind: 'flat' }, ...).exhaustive()`, a `Record<Union, ...>` table with `satisfies`, or a `const unreachable: never = rule` in the last branch.
+- **Does not mean:** a `default` is always wrong. It is right for open input (strings from the network) that is not a union.
+- **Check:** for each `switch`, `match`, or lookup on a union type, find what proves every member is handled.
+
+## R51. Absence is not zero
+- **Guards against:** inventing data. `?? 0`, `|| 0`, or `?? []` on a value that can be missing turns "unknown" or "not configured" into a fact the caller trusts.
+- **Bad:** `const fee = feeRules[method]?.rate ?? 0` when a missing rule is a configuration error.
+- **Good:** a missing value is an explicit case: an own error, a `Result` error, or a union member (`{ kind: 'unknown' }`). Use a default only when the specification defines it.
+- **Does not mean:** never defaulting. An optional field whose specification says "absent means zero" may default to zero, with that line of the spec in mind.
+- **Check:** grep the diff for `?? 0`, `|| 0`, `?? []`, `?? ''`, and `|| []`; each needs the spec line that defines the default.
