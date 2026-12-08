@@ -28,7 +28,7 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 | Phase | When | Rules | Output |
 |---|---|---|---|
 | write | Writing or editing code | R1-R14, `references/write-rules.md` | None; apply them in the same pass |
-| audit | Before closing a work unit or PR, or when asked | R1-R44 + N1-N8, `references/audit-rules.md`, `references/naming.md` | Per-rule report |
+| audit | Before closing a work unit or PR, or when asked | Every rule in `references/write-rules.md`, `references/audit-rules.md`, and `references/naming.md` | Per-rule report |
 | focus | Last read before saying "done" | The five focus points in `references/report-format.md` | One line per focus |
 
 | Repo | Authority |
@@ -59,7 +59,7 @@ Audit: the report template in `references/report-format.md`, with one line per r
 ## References
 
 - `references/write-rules.md` - R1-R14
-- `references/audit-rules.md` - R15-R44 with a Check per rule
+- `references/audit-rules.md` - audit rules, each with a Check
 - `references/naming.md` - N1-N8 naming audit
 - `references/false-positives.md` - patterns that look like violations and are not
 - `references/report-format.md` - report template and the five focus points
