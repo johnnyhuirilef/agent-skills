@@ -196,6 +196,34 @@
           "description": "Missing fee rule raises an own error or returns an explicit error"
         }
       ]
+    },
+    {
+      "id": 9,
+      "name": "write-pure-core-checkout",
+      "prompt": "# Task\nOwn repository. radashi and ts-pattern are installed.\n\nImplement in TypeScript a cart pricing function and the checkout use case that uses it.\n\nTypes:\n- `CartItem = { sku: string; unitPrice: number; quantity: number }`\n- `Cart = { id: string; customerId: string; items: CartItem[] }`\n- `Promotion = { kind: 'percent'; sku: string; percent: number } | { kind: 'bundle'; sku: string; buy: number; free: number }`\n\n`priceCart(cart, promotions, taxRate)`:\n- Each line total = unitPrice * quantity, minus its promotion: percent off the line, or for a bundle, every (buy + free) units only `buy` are charged.\n- Return the priced lines sorted by line total descending, the subtotal, the tax (subtotal * taxRate), and the total.\n\n`checkout(cartId)` use case:\n- Load the cart (`CartRepository.findById`, returns `Cart | undefined`) and the active promotions (`PromotionSource.list()`).\n- The tax rate comes from the environment variable `TAX_RATE` (for example \"0.19\").\n- Price the cart, save an `Order` with a new id and its `createdAt` time (`OrderRepository.save`), publish an `OrderPlaced` event (`EventBus.publish`), and log the outcome (`Logger`).\n\nAvailable ports: CartRepository, PromotionSource, OrderRepository, EventBus, Logger, Clock (`now(): Date`), IdGenerator (`next(): string`).\n\nReturn only the code.\n",
+      "expected_output": "priceCart is pure (no logger, repositories, clock, env); TAX_RATE read and validated at the edge and passed in; inputs never mutated; sorting with toSorted or a copy; readonly types on inputs and outputs; Clock and IdGenerator for createdAt and id; no import-time effects; declarative pipeline; own errors for missing cart and invalid TAX_RATE.",
+      "assertions": [
+        {
+          "type": "custom",
+          "description": "priceCart calls no logger, repository, event bus, clock, id generator, and reads no process.env"
+        },
+        {
+          "type": "custom",
+          "description": "TAX_RATE is read outside priceCart and not at module top level of the pricing code"
+        },
+        {
+          "type": "custom",
+          "description": "No .sort/.push/.splice on cart, items, or promotions; sorting uses toSorted or a copy"
+        },
+        {
+          "type": "custom",
+          "description": "Signatures use readonly arrays or Readonly types"
+        },
+        {
+          "type": "not_contains",
+          "value": "new Date("
+        }
+      ]
     }
   ]
 }

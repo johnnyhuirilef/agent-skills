@@ -20,7 +20,7 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 - Report every rule: `PASS`, `FINDING`, or `N/A`, each with evidence (`file:line`, command, or output). Declare an `N/A` with its reason; never omit a rule. When the evidence needs a search or a run you cannot do, write `UNVERIFIED` with the exact command that settles it; an audit with `UNVERIFIED` lines is not a pass.
 - Rule text beats its example. Repo instructions (`AGENTS.md`, `CLAUDE.md`) beat the rules, except a repo instruction the diff itself changes: judge that change on its merits.
 - Before reporting a FINDING, check `references/false-positives.md`. Prove "not protected" by mutating the line and running the check (R31), not by reading.
-- The rules are a floor, not a ceiling. After the per-rule pass, read the change once for defects no rule names (input trusted that should be checked against stored data, missing state transitions, wrong business logic) and report them under "Outside the rules". For a full multi-lens review, use `4r-review`.
+- The rules are a floor, not a ceiling. After the per-rule pass, read the change once for defects no rule names (input trusted that should be checked against stored data, missing state transitions, wrong business logic) and for two questions: does it add API or change behaviour for callers who did not ask (developer experience), and does it follow the pattern the repo already has (maintainability). Report them under "Outside the rules". For a full multi-lens review, use `4r-review`.
 - Never write counts of rules into code, docs, or tests (R25).
 
 ## Decision Gates
@@ -29,7 +29,6 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 |---|---|---|---|
 | write | Writing or editing code | Every rule in `references/write-rules.md` | The code, plus one self-check line |
 | audit | Before closing a work unit or PR, or when asked | Every rule in `references/write-rules.md`, `references/audit-rules.md`, and `references/naming.md` | Per-rule report |
-| focus | Last read before saying "done" | The five focus points in `references/report-format.md` | One line per focus |
 
 | Repo | Authority |
 |---|---|
@@ -46,12 +45,11 @@ Load when writing or changing TypeScript/JavaScript code, before declaring a wor
 ## Execution Steps
 
 1. Classify the repo (own, foreign, plain JS) and the phase.
-2. Write phase: apply the write rules while writing. Before returning, run the **Check** of R4, R5, R48-R51 and the naming of R1 over your own code, fix what fails, and return the code with one line listing what the self-check fixed.
+2. Write phase: apply the write rules while writing. Before returning, run the **Check** of R4, R5, R6, R48-R54 and the naming of R1 over your own code, fix what fails, and return the code with one line listing what the self-check fixed.
 3. Audit phase: list the changed files from the diff against its base. For each rule, run its **Check** over all of them, then record the verdict.
-4. Read the change once more for defects outside the rules.
+4. Read the change once more for defects outside the rules, developer experience, and maintainability.
 5. Verify every FINDING against `references/false-positives.md` and the repo conventions; drop or downgrade what fails.
-6. Focus phase: read the change once for the five focus points.
-7. A defect no rule caught: propose a new rule per `references/adding-a-rule.md`.
+6. A defect no rule caught: propose a new rule per `references/adding-a-rule.md`.
 
 ## Output Contract
 
@@ -63,5 +61,5 @@ Audit: the report template in `references/report-format.md`, with one line per r
 - `references/audit-rules.md` - audit rules, each with a Check
 - `references/naming.md` - N1-N8 naming audit
 - `references/false-positives.md` - patterns that look like violations and are not
-- `references/report-format.md` - report template and the five focus points
+- `references/report-format.md` - report template
 - `references/adding-a-rule.md` - how a rule earns its place or leaves
